@@ -13,6 +13,7 @@ coverage.*
 # Env files
 .env
 .env.*
+!.env.example
 
 # OS
 .DS_Store
