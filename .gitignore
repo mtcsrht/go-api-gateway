@@ -1,0 +1,18 @@
+# Binaries
+/bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test / coverage output
+*.test
+*.out
+coverage.*
+
+# Env files
+.env
+.env.*
+
+# OS
+.DS_Store
