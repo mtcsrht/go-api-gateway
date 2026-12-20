@@ -68,7 +68,7 @@ func Load() (Config, error) {
 
 	cfg := Config{
 		Server: Server{
-			Addr:              env("GATEWAY_ADDR", ":8079"),
+			Addr:              env("GATEWAY_ADDR", ":8080"),
 			ReadHeaderTimeout: dur("GATEWAY_READ_HEADER_TIMEOUT", 5*time.Second),
 			ReadTimeout:       dur("GATEWAY_READ_TIMEOUT", 30*time.Second),
 			WriteTimeout:      dur("GATEWAY_WRITE_TIMEOUT", 35*time.Second),
