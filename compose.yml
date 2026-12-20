@@ -40,6 +40,8 @@ services:
     volumes:
       # Read-only is enough: the gateway only lists containers and reads events.
       - /var/run/docker.sock:/var/run/docker.sock:ro
+      # TLS cert/key for termination; set GATEWAY_TLS_CERT=/certs/<file> etc. in .env
+      - ./certs:/certs:ro
     networks:
       - reverse-proxy
     # No reverse-proxy labels here, or the gateway would route to itself.

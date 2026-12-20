@@ -16,6 +16,6 @@ COPY --from=builder /build/go-api-gateway /go-api-gateway
 
 EXPOSE 8080
 HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=10 \
-    CMD curl -fsS http://localhost:8080/healthz || exit 1
+    CMD curl -fsS http://localhost:8080/healthz || curl -fsSk https://localhost:8080/healthz || exit 1
 
 ENTRYPOINT ["/go-api-gateway"]

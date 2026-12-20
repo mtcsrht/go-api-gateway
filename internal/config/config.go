@@ -25,6 +25,8 @@ type Server struct {
 	WriteTimeout      time.Duration
 	IdleTimeout       time.Duration
 	MaxHeaderBytes    int
+	TLSCert           string
+	TLSKey            string
 }
 
 type Config struct {
@@ -74,12 +76,18 @@ func Load() (Config, error) {
 			WriteTimeout:      dur("GATEWAY_WRITE_TIMEOUT", 35*time.Second),
 			IdleTimeout:       dur("GATEWAY_IDLE_TIMEOUT", 80*time.Second),
 			MaxHeaderBytes:    num("GATEWAY_MAX_HEADER_BYTES", 1<<20),
+			TLSCert:           env("GATEWAY_TLS_CERT", ""),
+			TLSKey:            env("GATEWAY_TLS_KEY", ""),
 		},
 		Labels: Labels{
 			Enable: env("GATEWAY_LABEL_ENABLE", "reverse-proxy"),
 			Route:  env("GATEWAY_LABEL_ROUTE", "reverse-proxy.route"),
 			Port:   env("GATEWAY_LABEL_PORT", "reverse-proxy.port"),
 		},
+	}
+
+	if (cfg.Server.TLSCert == "") != (cfg.Server.TLSKey == "") {
+		errs = append(errs, errors.New("GATEWAY_TLS_CERT and GATEWAY_TLS_KEY must be set together"))
 	}
 	if len(errs) > 0 {
 		return Config{}, fmt.Errorf("config: %v", errs)
