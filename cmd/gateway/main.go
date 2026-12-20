@@ -71,7 +71,24 @@ func main() {
 		os.Exit(1)
 	}
 
-	s.Handler = router
+	mux := http.NewServeMux()
+	// Liveness: the process is up and serving.
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
+	// Readiness: the docker daemon is reachable, so routes can follow container changes.
+	mux.HandleFunc("GET /readyz", func(w http.ResponseWriter, r *http.Request) {
+		pingCtx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if _, err := dockerClient.Ping(pingCtx, client.PingOptions{}); err != nil {
+			http.Error(w, "docker unreachable", http.StatusServiceUnavailable)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+	})
+	mux.Handle("/", router)
+	s.Handler = mux
+
 	go func() {
 		f := make(client.Filters).
 			Add("type", string(events.ContainerEventType)).
@@ -100,8 +117,6 @@ func main() {
 			}
 		}
 	}()
-
-	//TODO healthz and readyz
 
 	errCh := make(chan error, 1)
 	go func() {
