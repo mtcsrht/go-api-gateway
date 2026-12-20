@@ -1,0 +1,20 @@
+# VCS / editor
+.git
+.gitignore
+.idea
+.vscode
+.DS_Store
+
+# Secrets / local env
+.env
+.env.*
+
+# Build files not needed inside the image
+Dockerfile
+.dockerignore
+
+# Local build / test output
+/bin/
+*.test
+*.out
+coverage.*
