@@ -24,11 +24,15 @@ func (r *Router) Update(backends []Backend) {
 			seen[b.Route] = true
 		}
 		target := b.URL()
+		slog.Info("Updating route", "route", b.Route, "backend", target)
 		rp := &httputil.ReverseProxy{Rewrite: func(pr *httputil.ProxyRequest) {
 			pr.SetURL(target)
 			pr.SetXForwarded()
 		}}
-		newMux.Handle(b.Route+"/", rp)
+
+		h := http.StripPrefix(b.Route, rp)
+		newMux.Handle(b.Route, h)
+		newMux.Handle(b.Route+"/", h)
 	}
 	r.mux.Store(newMux)
 }
