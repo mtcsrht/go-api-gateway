@@ -13,6 +13,9 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/moby/moby/api/types/events"
+	"github.com/moby/moby/client"
 )
 
 func main() {
@@ -49,15 +52,55 @@ func main() {
 
 	containerService := docker.NewContainerService(dockerClient)
 
-	go func() {
-
-	}()
-	backends, err := discovery.Backends(ctx, containerService, cfg.Labels)
-	if err != nil {
-		slog.Error("Error fetching containers", "err", err.Error())
+	router := &proxy.Router{}
+	refresh := func() error {
+		backends, err := discovery.Backends(ctx, containerService, cfg.Labels)
+		if err != nil {
+			if ctx.Err() != nil {
+				return err
+			}
+			return err
+		}
+		router.Update(backends)
+		slog.Info("routes updated", "count", len(backends))
+		return nil
 	}
 
-	s.Handler = proxy.NewHandler(backends)
+	if err := refresh(); err != nil {
+		slog.Error("Error refreshing backends", "err", err.Error())
+		os.Exit(1)
+	}
+
+	s.Handler = router
+	go func() {
+		f := make(client.Filters).
+			Add("type", string(events.ContainerEventType)).
+			Add("label", cfg.Labels.Enable+"=true").
+			Add("event", string(events.ActionStart), string(events.ActionDie))
+		for {
+			res := dockerClient.Events(ctx, client.EventsListOptions{Filters: f})
+		inner:
+			for {
+				select {
+				case <-res.Messages:
+					refresh()
+				case err := <-res.Err:
+					if ctx.Err() != nil {
+						return
+					}
+					slog.Error("docker events", "err", err)
+					break inner
+				}
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(5 * time.Second):
+				refresh()
+			}
+		}
+	}()
+
 	//TODO healthz and readyz
 
 	errCh := make(chan error, 1)
