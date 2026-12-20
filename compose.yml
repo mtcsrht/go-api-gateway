@@ -1,4 +1,32 @@
 services:
+  # Example backend: reachable via the gateway at http://localhost:8080/whoami
+  whoami:
+    image: traefik/whoami
+    container_name: whoami
+    restart: unless-stopped
+    environment:
+      - WHOAMI_NAME=app1
+    networks:
+      - reverse-proxy
+    labels:
+      - reverse-proxy=true
+      - reverse-proxy.route=/whoami
+      - reverse-proxy.port=80 # whoami listens on 80 by default
+
+  # Second example backend: http://localhost:8080/whoami2
+  whoami2:
+    image: traefik/whoami
+    container_name: whoami2
+    restart: unless-stopped
+    environment:
+      - WHOAMI_NAME=app2
+    networks:
+      - reverse-proxy
+    labels:
+      - reverse-proxy=true
+      - reverse-proxy.route=/whoami2
+      - reverse-proxy.port=80
+
   gateway:
     build: .
     image: go-api-gateway
@@ -13,10 +41,10 @@ services:
       # Read-only is enough: the gateway only lists containers and reads events.
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
-      - hosting
+      - reverse-proxy
     # No reverse-proxy labels here, or the gateway would route to itself.
 
 networks:
-  hosting:
-    name: hosting_hosting-network
+  reverse-proxy:
+    name: reverse-proxy-network
     external: true
